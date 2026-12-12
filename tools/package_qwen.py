@@ -39,7 +39,7 @@ def build(downloads, output):
     if "runtime/llama-server.exe" not in runtime:
         raise ValueError("llama-server missing")
     shutil.copyfile(model,output/MODEL)
-    shutil.copyfile(ROOT/"assets/reference-models/qwen/LICENSE",output/"Qwen-LICENSE.txt")
+    shutil.copyfile(downloads/"Qwen-LICENSE.txt",output/"Qwen-LICENSE.txt")
     manifest = dict(model=MODEL,model_sha256=MODEL_SHA,
                     model_source="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF",
                     llama_cpp="b11865",llama_cpp_zip_sha256=RUNTIME_SHA,

@@ -7,6 +7,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "host/edge_speech"
+WINDOWS_MODULES = ("desktop.py", "local_capture.py", "r7_transport.py", "sanm_r7.py",
+                   "local_qwen.py")
 
 
 def copy(source, dest):
@@ -47,9 +49,7 @@ def package(output, qt, ssh, qwen=None):
             copy(p, deps / "PySide6" / p.name)
     for name in ("platforms", "multimedia", "styles"):
         copy(pyside / "plugins" / name, deps / "PySide6/plugins" / name)
-    for name in ("desktop.py", "local_capture.py", "layer_stream.py", "local_qwen.py", "client.py", "types.py"):
-        copy(APP / name, output / "host/edge_speech" / name)
-    copy(ROOT / "host/edge_speech/desktop_help.md", output / "README.md")
+    copy_client(output)
     if qwen:
         copy(qwen,output/"qwen")
     # Keep Python isolated from globally installed packages and PATH.
@@ -58,19 +58,45 @@ def package(output, qt, ssh, qwen=None):
     (output / "FZ3B-Transcribe.cmd").write_text(
         '@echo off\nstart "" "%~dp0runtime\\pythonw.exe" "%~dp0launch.pyw"\n', encoding="ascii"
     )
-    archive = output.parent / (output.name + ".zip")
-    files = sorted(p for p in output.rglob("*") if p.is_file())
+    write_archive(output, output.parent / (output.name + ".zip"))
+
+
+def copy_client(output):
+    for name in WINDOWS_MODULES:
+        copy(APP / name, output / "host/edge_speech" / name)
+    copy(ROOT / "host/README.md", output / "README.md")
+
+
+def write_archive(output, archive):
+    files = sorted(p for p in output.rglob("*") if p.is_file() and p.name != "board-pin.txt"
+                   and "__pycache__" not in p.parts)
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
         for file in files:
             z.write(file, output.name + "/" + file.relative_to(output).as_posix())
     print(archive, archive.stat().st_size)
 
 
+def refresh(output):
+    launcher = output/"launch.pyw"
+    if not launcher.is_file() or not (output/"runtime/python.exe").is_file():
+        raise ValueError("Expected an existing Windows client")
+    copy_client(output)
+    staged = output.parent/(output.name+".new.zip")
+    write_archive(output, staged)
+    staged.replace(output.parent/(output.name+".zip"))
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
     cli.add_argument("--qt", type=Path, default=ROOT/"build/phase3-qt-deps")
-    cli.add_argument("--ssh", type=Path, required=True)
+    cli.add_argument("--ssh", type=Path)
+    cli.add_argument("--refresh", action="store_true")
     cli.add_argument("--qwen", type=Path)
     config = cli.parse_args()
-    package(config.output.resolve(), config.qt, config.ssh, config.qwen)
+    if config.refresh:
+        refresh(config.output.resolve())
+    elif config.ssh:
+        package(config.output.resolve(), config.qt, config.ssh, config.qwen)
+    else:
+        cli.error("--ssh is required to build a new package")

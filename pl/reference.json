@@ -1,0 +1,60 @@
+{
+  "build_id": "3417ed0431c2fb2c95d9cd0d",
+  "manifest_sha256": "2034ef0bd9cbf7fa0388d69be552b10a5570df9e8cd2957d4026612b6d27a2f9",
+  "routed_sha256": "1f481579ded0af63e69cd4f4a6a04f67b68e461947c3ac0fff693468cbb3313b",
+  "files": {
+    "sanm.bit": "eac8082fb9776755c4e21af8d9edeb04d19f8a58a22d8430e2bb904530c0abc1",
+    "sanm.xsa": "77f3a5493f13c5f29368877fae93e15016b5a3d3eb9d0f14004a3018fb659d29",
+    "sanm.pcap.bin": "fa8d203b3523f0d709637c684ccec7d46c724d3c1170e4a13c1e64357e12f1da"
+  },
+  "timing_ns": {
+    "setup": 0.009,
+    "hold": 0.01,
+    "pulse": 1.0
+  },
+  "resources": {
+    "LUT": 58668.0,
+    "FF": 55188.0,
+    "BRAM36": 161.0,
+    "DSP": 183.0
+  },
+  "export_script_sha256": "7fb6acbdc96abe7f8f7c002b227f3ceef00387288c94a472c57c39649882ef30",
+  "reports": {
+    "physical.json": "0d7a602619e101fe755fe61f6735c79577854be1c68b46edabc3c982a20d3f01",
+    "provenance.json": "a42ee89f3693badfba019f0af0cc1974755c8c30ec5313a14152f405999f8183",
+    "setup-groups.json": "344a3858773e49958da307ea8cc5bf263228840b173e0b309e41aee2ff4b1797",
+    "synthesis.json": "c0e282f44ad1d364a8a1d43f2571805d161c2b57dfec6267453f91d3758c2c6b"
+  },
+  "strict_recipe_sha256": "81efa67ecaa500c70af6e9cfd1d8925570253600563c4edf272c5c3b3fccca60",
+  "original_platform_inputs_sha256": "c9230e3c4363e6a9d99a8e2a99adc9cf8ca0d5f75972ea5d5171ce2cc57fce7c",
+  "original_ps_preset_sha256": "73c49ee9319ab8013ec21846b72b7f92dc699c24939ea8d742d73aa132eef44f",
+  "original_build_script_sha256": "0b900d734fcfd6fb7c8bd1b6888332a2d0299c190a4e48145e8730a262b48f36",
+  "platform_sha256": {
+    "audit_packed.py": "733f01842029f98a2997727002c28531fc7d39b261aed75b7ad62ca30944c918",
+    "build.tcl": "da7590328b5fef4f81f1384eadc57cd319844e79c357111dc7847b4de1cd48af",
+    "capability.sv": "317fd28abb8fbcf8e629865d50d5111689973cd4ca6639dd3ceff8cea4ce9533",
+    "clocking.sv": "51cfe154170a6e901f9ddb695a5c5c2c5a0850c85df33ed911ac7bd630e4a16f",
+    "d4.xdc": "93513f6e9272d49cc8707b5456e1f155c7e800b7bdddf3bb7dfb1c20493b6aee",
+    "export.tcl": "7fb6acbdc96abe7f8f7c002b227f3ceef00387288c94a472c57c39649882ef30",
+    "fz_sanm_dma_watch.sv": "1f6648b16457d06a1aa9f32aaa53bb3963ba97cf4ffd3d1ecd5371698f862d1a",
+    "handoff.py": "900f3b7a4a0e5a4351d6cbc7d418e9405249a800e69554b2f8dd55c080b1a8f9",
+    "native_kernel.tcl": "6fc0c771ebb524c43327494b59c38a6edcd0a60a815dd5cf8ce98b2db0b5b781",
+    "native_kernel_ooc.xdc": "280f1119a95dca3417d0ed275665c044e867bd496e31c105498ebdeff46b4288",
+    "native_kernel_ooc_post.tcl": "a900c818774e1fba99f3c2d16ee49ffe22b3e3bf56ac559fda628720a993200d",
+    "native_kernel_ooc_pre.tcl": "e7d3522eba75733bf5b802884b26ecca8967b1e9860e08467dfd1651d1417005",
+    "native_synth_one.tcl": "7922edfc6dfd2d19e550211c93a03ad6c126a6afb8f632c278b29ecf2d849083",
+    "platform-inputs.tcl": "f94bb6689048308e697c38124cd7658c80f4d4c44a2555acb1496de329e62d13",
+    "ps.tcl": "ff75a127b7298e49c5968baa4925cd6adc555286d1f5aba0d9f76b2aedc27fe9",
+    "snapshot_counter.sv": "568867e34dead363b2cc4f258cb7e251ea35dfaf5f611032fd44285128eb60e9",
+    "strict-implementation.tcl": "81efa67ecaa500c70af6e9cfd1d8925570253600563c4edf272c5c3b3fccca60"
+  },
+  "tests_sha256": {
+    "row-cases.json": "ff7ac5ad2d87469a2a1f4ceaa6b5c656029386fe7ca92fc25dd307b9ae8fb5e1",
+    "tb_row_write.sv": "5dfdc48c9b62b0b9a000be2497f21863ad538c58703acb118d167ef37eb12f6d"
+  },
+  "normalized_topology_sha256": {
+    "platform.v": "0f7e4c557829dddffa94aee271b82192883159fc0121748775af42b556e1a3a3",
+    "platform.hwh": "5d2529e917277b4f2c984f5bd96e55bf5d39f96aae0a5eac1cef77a6daa55f8b",
+    "axi-endpoints.tsv": "c15c7c9a281e0e88ec3500adcf872945704f81eabe4a4fc6e5be60f2cdc8738d"
+  }
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="340" viewBox="0 0 1120 340" role="img" aria-labelledby="title desc">
+ <title id="title">FZ3B · Edge Speech Recognition</title>
+ <desc id="desc">Windows streams 16 kHz audio to an ARM Cortex A53. A shared 200 MHz FPGA core processes 70 encoder layers and CTC. The A53 returns the transcript to the desktop.</desc>
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#071f2b"/><stop offset="1" stop-color="#0c393b"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#99edd6" opacity=".16"/></pattern>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="strokeWidth" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#75e3ba"/></marker>
+ </defs>
+ <rect width="1120" height="340" rx="22" fill="url(#bg)"/><rect width="1120" height="340" rx="22" fill="url(#grid)"/>
+ <g font-family="Segoe UI,Arial,sans-serif" fill="#f3fffa">
+  <text x="48" y="55" font-size="29" font-weight="600">FZ3B  /  Edge Speech Recognition</text>
+  <text x="1070" y="54" text-anchor="end" font-size="16" fill="#9ae5cd">SenseVoice Small   ·   INT8   /   VFlow R7</text>
+  <g stroke="#477076" fill="#102f3a"><rect x="48" y="97" width="260" height="155" rx="12"/><rect x="398" y="97" width="270" height="155" rx="12"/><rect x="758" y="97" width="314" height="155" rx="12" stroke="#65c9ab" fill="#113f40"/></g>
+  <g font-size="13" fill="#94e9ca" letter-spacing="2"><text x="71" y="125">WINDOWS</text><text x="421" y="125">ARM  /  PS</text><text x="781" y="125">FPGA  /  PL</text></g>
+  <g font-size="24" font-weight="600"><text x="71" y="165">16 kHz audio</text><text x="421" y="165">Cortex-A53</text><text x="781" y="165">200 MHz SANM</text></g>
+  <g font-size="16" fill="#d0e6e4"><text x="71" y="199">USB mic or WAV</text><text x="71" y="225">Transcript + local files</text>
+   <text x="421" y="199">Features · layer boundary</text><text x="421" y="225">Decode · text output</text>
+   <text x="781" y="199">1 shared core × 70 layers</text><text x="781" y="225">CTC · 25,055 classes</text></g>
+  <g stroke="#75e3ba" stroke-width="2.4" fill="none" marker-end="url(#arrow)"><path d="M316 174H389"/><path d="M676 174H749"/><path d="M758 215H678"/><path d="M532 252V296H180V263"/></g>
+  <g font-size="13" text-anchor="middle" fill="#b5d5d6"><text x="353" y="161">SSH</text><text x="713" y="161">DMA</text><text x="356" y="286">UTF-8</text></g>
+  <text x="1070" y="300" text-anchor="end" font-size="15" fill="#afddd3">Local inference  ·  Optional desktop Qwen</text>
+ </g>
+</svg>

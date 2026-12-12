@@ -14,9 +14,10 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit, QProgressBar, QPushButton, QTextEdit, QVBoxLayout, QWidget,
 )
 
-from .layer_stream import BOARD_HOST, BOARD_PIN, connect, transcribe, transcribe_segments
+from .r7_transport import BOARD_HOST, connect, host_pin
 from .local_capture import Pcm16, WavSpool, adaptive_segments, pause_segments, wav_blocks
 from .local_qwen import Qwen
+from .sanm_r7 import R7Connection
 
 PCM_KINDS = {
     QAudioFormat.Int16: "int16", QAudioFormat.Int32: "int32",
@@ -48,13 +49,15 @@ class Desktop(QWidget):
     failed = Signal(str)
     polished = Signal(str, object)
     polish_error = Signal(str)
+    prepared = Signal(str)
 
     def __init__(self, archive=None, connector=connect, qwen_folder=None):
         super().__init__()
         self.settings = QSettings("Edge Speech", "FZ3B Transcription")
         self.archive = archive or Path.home() / "Documents" / "FZ3B 转写"
         self.connector = connector
-        self.busy = False
+        self.r7_connection = R7Connection(connector)
+        self.busy = self.warming = False
         bundle = qwen_folder or Path(__file__).resolve().parents[2]/"qwen"
         self.qwen = Qwen(bundle) if (bundle/"manifest.json").is_file() else None
         self.polishing = False
@@ -74,6 +77,7 @@ class Desktop(QWidget):
         self.partial.connect(self.show_partial)
         self.completed.connect(self.finish_result)
         self.failed.connect(self.show_failure)
+        self.prepared.connect(self.finish_prepare)
         self.polished.connect(self.save_polished)
         self.polish_error.connect(self.show_polish_error)
 
@@ -103,9 +107,16 @@ class Desktop(QWidget):
         form = QFormLayout()
         form.addRow("板卡地址", connection)
         form.addRow("USB 麦克风", self.mics)
+        self.engine = QComboBox()
+        self.engine.addItem("SenseVoice R7 · FPGA", "r7-pl")
+        self.engine.addItem("SenseVoice R7 · 板端 CPU", "r7-cpu")
+        self.engine.addItem("SenseVoice R7 · 板端 CPU 速度优先（高占用）", "r7-cpu-fast")
+        selected = self.engine.findData(self.settings.value("engine", "r7-pl"))
+        self.engine.setCurrentIndex(max(0, selected))
+        form.addRow("推理后端", self.engine)
         self.segmentation = QComboBox()
         self.segmentation.addItem("智能分段 · 中英混合", "adaptive")
-        self.segmentation.addItem("连续 · 保留上下文", "continuous")
+        self.segmentation.addItem("连续 · 每批最多 10.5 秒", "continuous")
         self.segmentation.addItem("长停顿后分段", "legacy")
         selected = self.segmentation.findData(self.settings.value("segmentation", "adaptive"))
         self.segmentation.setCurrentIndex(max(0, selected))
@@ -118,10 +129,14 @@ class Desktop(QWidget):
         self.record.clicked.connect(self.record_clicked)
         self.open_wav = QPushButton("打开 WAV")
         self.open_wav.clicked.connect(self.pick_wav)
+        self.prepare_button = QPushButton("预加载模型")
+        self.prepare_button.setToolTip("只初始化板端会话，不发送录音。空闲 60 秒后自动释放。")
+        self.prepare_button.clicked.connect(self.prepare_engine)
         self.elapsed = QLabel("00:00")
         self.elapsed.setMinimumWidth(48)
         actions.addWidget(self.record)
         actions.addWidget(self.open_wav)
+        actions.addWidget(self.prepare_button)
         actions.addStretch(1)
         actions.addWidget(self.elapsed, alignment=Qt.AlignRight)
         layout.addLayout(actions)
@@ -189,11 +204,33 @@ class Desktop(QWidget):
     def controls(self):
         self.record.setEnabled(bool(self.spool or (not self.busy and not self.polishing and self.mics.count())))
         self.open_wav.setEnabled(not self.busy and not self.polishing and self.spool is None)
-        for w in (self.host, self.user, self.password, self.mics, self.segmentation):
-            w.setEnabled(not self.busy and self.spool is None)
+        self.prepare_button.setEnabled(not (self.busy or self.polishing or self.warming or self.spool))
+        for w in (self.host, self.user, self.password, self.mics, self.segmentation, self.engine):
+            w.setEnabled(not self.busy and not self.warming and self.spool is None)
         if self.qwen:
             self.polish_button.setEnabled(self.polishing or (not self.busy and bool(self.final_text)))
             self.compare.setEnabled(bool(self.polished_text))
+
+    def prepare_engine(self):
+        connection = (self.host.text().strip(), self.user.text().strip(), self.password.text(),
+                      self.engine.currentData())
+        self.warming = True
+        self.controls()
+        self.set_status("正在预加载模型 · 可以开始录音或打开 WAV")
+        def work():
+            try:
+                self.r7_connection.prepare(*connection[:3], host_pin(), connection[3])
+            except Exception as exc:
+                self.prepared.emit(str(exc) or "模型未就绪")
+            else:
+                self.prepared.emit("")
+        Thread(target=work, daemon=True).start()
+
+    def finish_prepare(self, error):
+        self.warming = False
+        self.controls()
+        if not self.busy and not self.spool:
+            self.set_status("预加载失败 · " + error if error else "模型已就绪 · 空闲 60 秒后释放", bool(error))
 
     def archive_paths(self):
         self.archive.mkdir(parents=True, exist_ok=True)
@@ -296,17 +333,20 @@ class Desktop(QWidget):
         self.set_status("正在连接 FZ3B" + (" · 本机正在录音" if self.spool else ""))
         host, user, password = self.host.text().strip(), self.user.text().strip(), self.password.text()
         mode = self.segmentation.currentData()
+        engine = self.engine.currentData()
         self.settings.setValue("board", host)
         self.settings.setValue("user", user)
         self.settings.setValue("segmentation", mode)
+        self.settings.setValue("engine", engine)
         def run():
             try:
-                with self.connector(host, user, password, BOARD_PIN) as ssh:
-                    if mode == "continuous":
-                        text, samples = transcribe(ssh, blocks, self.partial.emit, self.ready.emit)
-                    else:
-                        segment = adaptive_segments if mode == "adaptive" else pause_segments
-                        text, samples = transcribe_segments(ssh, segment(blocks), self.partial.emit, self.ready.emit)
+                if mode == "continuous":
+                    segments = (blocks,)
+                else:
+                    segment = adaptive_segments if mode == "adaptive" else pause_segments
+                    segments = segment(blocks)
+                text, samples = self.r7_connection.run(host, user, password, host_pin(), engine, segments,
+                                                       self.partial.emit, self.ready.emit)
                 self.completed.emit(text, samples)
             except Exception as exc:
                 self.failed.emit(str(exc))
@@ -421,10 +461,14 @@ class Desktop(QWidget):
     def closeEvent(self, event):
         if self.spool:
             self.stop_capture()
-        if self.busy:
-            self.set_status("正在收尾 · 收到最终原稿后可以关闭窗口")
+        if self.busy or self.warming:
+            self.set_status("正在收尾 · 本次板端操作结束后可以关闭窗口")
             event.ignore()
         else:
+            try:
+                self.r7_connection.close()
+            except (OSError, EOFError):
+                pass
             if self.qwen:
                 self.qwen.close()
             event.accept()

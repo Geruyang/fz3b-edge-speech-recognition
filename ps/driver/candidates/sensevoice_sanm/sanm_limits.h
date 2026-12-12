@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: (GPL-2.0 WITH Linux-syscall-note) */
+#ifndef FZ_SENSEVOICE_SANM_LIMITS_H
+#define FZ_SENSEVOICE_SANM_LIMITS_H
+
+#define SANM_LAYER_COUNT 70U
+#define SANM_HOST_BOUNDARY 50U
+#define SANM_MAX_ROWS 192U
+#define SANM_ENTRY_WIDTH 560U
+#define SANM_WIDTH 512U
+#define SANM_FLOAT_BYTES 4U
+
+#endif

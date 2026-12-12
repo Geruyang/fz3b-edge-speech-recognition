@@ -6,7 +6,7 @@ import math
 from threading import Condition
 import wave
 
-from .layer_stream import SAMPLE_RATE
+from .r7_transport import SAMPLE_RATE
 
 ADAPTIVE_PAUSE_FRAMES = 10
 ADAPTIVE_PREROLL_FRAMES = 8
