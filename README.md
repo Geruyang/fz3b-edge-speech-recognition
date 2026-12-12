@@ -6,7 +6,7 @@
 
 ![Windows 音频经 SSH 送入 A53，由 200 MHz FPGA 复用同一计算核完成 70 层和词表投影，再由 A53 解码、返回文字](docs/architecture.svg)
 
-[客户端](host/README.md) · [板端程序与驱动](ps/) · [FPGA 实现](pl/) · [逐次测量](docs/measurements.csv) · [逐层计数](docs/layers.csv) · [参与开发](CONTRIBUTING.md)
+[性能报告 PDF](docs/FZ3B-R7-performance.pdf) · [客户端](host/README.md) · [板端程序与驱动](ps/) · [FPGA 实现](pl/) · [逐次测量](docs/measurements.csv) · [逐层计数](docs/layers.csv) · [参与开发](CONTRIBUTING.md)
 
 ## 一段中英混合录音，三条实测路径
 
