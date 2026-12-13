@@ -7,4 +7,4 @@
 | qwen3-1.7b-lora-v2_1-dpo-q6_k.gguf | b9cfc99f576437a231fb7c7b35821b1a6d3b5d9d90188db542a323c15bc4cd7f |
 | system_prompt.txt | 8ee9ddc2469227f1981f1a34ada77520249febefdb3203f05e399c39ac898f0e |
 
-用于识别后的本地文本校对。模型可能改错同音人名、数字或术语，请以录音和保留的原稿为准。需要使用旧模型时，启动前在对应终端设置 `$env:FZ3B_POLISH_MODEL = 'legacy'`，关闭该终端后恢复默认。
+用于识别后的本地文本校对。模型可能改错同音人名、数字或术语，请以录音和保留的原稿为准。旧模型需自行准备并放入 qwen 目录。需要使用旧模型时，启动前在对应终端设置 `$env:FZ3B_POLISH_MODEL = 'legacy'`，关闭该终端后恢复默认。

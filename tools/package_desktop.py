@@ -9,10 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "host/edge_speech"
 WINDOWS_MODULES = ("desktop.py", "local_capture.py", "r7_transport.py", "sanm_r7.py",
                    "local_qwen.py")
-POLISH = ("audio.py", "desktop.py", "engine.py", "models.py", "replay.py", "example.py")
+POLISH = ("download.py", "audio.py", "desktop.py", "engine.py", "models.py", "replay.py", "example.py")
 NOTICES = ("LICENSES/llama-LICENSE.txt", "LICENSE", "THIRD_PARTY.md", "LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-only.txt",
            "LICENSES/GPL-2.0-only.txt", "LICENSES/Linux-syscall-note.txt", "LICENSES/MIT.txt")
-PRIVATE_PATTERNS = ("board-pin.txt", "paired.py", "direct.py", ".env*", "*.pfx", "*.p12",
+PRIVATE_PATTERNS = ("*.gguf", "*.onnx", "*.safetensors", "*.pt", "*.bin", "*.part",
+                    "board-pin.txt", "paired.py", "direct.py", ".env*", "*.pfx", "*.p12",
                     "*.pem", "*.key", "*.wav", "*.pcm", "*.log", "__pycache__", "*.pyc")
 
 
@@ -56,11 +57,14 @@ def package(output, qt, ssh, qwen=None, polish=None):
         copy(pyside / "plugins" / name, deps / "PySide6/plugins" / name)
     copy_client(output)
     if qwen:
-        copy(qwen,output/"qwen")
+        copy(qwen/"manifest.json", output/"qwen/manifest.json")
+        for path in [qwen/"runtime/llama-server.exe", *(qwen/"runtime").glob("*.dll")]:
+            copy(path, output/"qwen/runtime"/path.name)
     if polish:
         if not qwen:
             raise ValueError("--polish needs --qwen for llama.cpp")
-        copy(polish, output/"polish-model")
+        for name in ("system_prompt.txt", "LICENSE.txt", "NOTICE.md"):
+            copy(polish/name, output/"polish-model"/name)
     # Keep Python isolated from globally installed packages and PATH.
     (runtime / "python312._pth").write_text(".\nDLLs\nLib\nLib/site-packages\n..\n", encoding="ascii")
     (output / "launch.pyw").write_text("from host.edge_speech.desktop import main\nraise SystemExit(main())\n", encoding="ascii")

@@ -2,7 +2,7 @@
 
 未单独标注的本项目原创代码使用 [Apache License 2.0](LICENSE)。源文件已有的许可标识优先，驱动适用 [GPL-2.0](LICENSES/GPL-2.0-only.txt)，标注系统调用例外的接口同时参见 [Linux-syscall-note](LICENSES/Linux-syscall-note.txt)。标注 MIT 的设备调用代码见 [MIT](LICENSES/MIT.txt)。
 
-V3.0 公开版 Windows 安装包附带桌面运行依赖。包含 [Qwen3-1.7B Dictation Polish v2.1 + DPO](https://huggingface.co/liangyue36/qwen3-1.7b-dictation-polish-GGUF/tree/cb88e5c04aa523699d26231276bc8c14653b893d) Q6_K 和 Qwen2.5-0.5B 备用模型。模型许可随模型文件提供，llama.cpp 许可见 LICENSES/llama-LICENSE.txt。板端模型、板端运行库和厂商工具需另行准备。
+V3.0 公开版 Windows 安装包附带桌面运行依赖。经用户确认后联网下载 [Qwen3-1.7B Dictation Polish v2.1 + DPO](https://huggingface.co/liangyue36/qwen3-1.7b-dictation-polish-GGUF/tree/cb88e5c04aa523699d26231276bc8c14653b893d) Q6_K。安装包不含任何模型权重。模型许可见安装目录 polish-model/LICENSE.txt，llama.cpp 许可见 LICENSES/llama-LICENSE.txt。板端模型、板端运行库和厂商工具需另行准备。
 
 | 用途 | 项目 |
 | --- | --- |

@@ -2,6 +2,7 @@ from itertools import count
 from threading import Thread
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel,
                                QPushButton, QTextEdit, QVBoxLayout)
+from .download import ModelDialog, SIZE
 from tools.r7_polish.engine import TechnicalQwen
 from tools.r7_polish.audio import SpeechConnection
 
@@ -25,6 +26,28 @@ class PolishMixin:
             row.insertWidget(row.indexOf(self.compare) + 1, self.review)
             self.clear_review()
 
+            path = self.qwen.model_path
+            if not self.qwen.legacy and (not path.is_file() or path.stat().st_size != SIZE):
+                self.set_download_mode(True)
+
+    def set_download_mode(self, needed):
+        self.needs_model = needed
+        self.auto_polish.setChecked(not needed)
+        self.auto_polish.setEnabled(not needed)
+        self.polish_button.setText("下载整理模型" if needed else "整理")
+        self.polish_button.setToolTip("选择来源并确认下载" if needed else "对当前结果再整理一次，原稿单独保留")
+        self.controls()
+
+    def controls(self):
+        super().controls()
+        if getattr(self, "needs_model", False):
+            self.polish_button.setEnabled(not self.busy and not self.polishing and self.spool is None)
+
+    def show_polish_error(self, message):
+        super().show_polish_error(message)
+        if not self.qwen.legacy and self.qwen.model_path.name in message:
+            self.set_download_mode(True)
+
     def clear_review(self):
         self.suggestion = ""
         if self.qwen:
@@ -41,6 +64,11 @@ class PolishMixin:
         super().finish_result(text, samples)
 
     def request_polish(self):
+        if getattr(self, "needs_model", False):
+            if not ModelDialog(self.qwen.assets, self).exec():
+                return
+            self.set_download_mode(False)
+            self.set_status("模型已就绪，已启用本地整理")
         if self.polishing:
             self.qwen.close()
             self.set_status("正在取消整理，当前结果保留")

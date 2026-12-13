@@ -13,7 +13,8 @@ def test_refresh_does_not_publish_workstation_files(tmp_path):
     expected.add("LICENSES/llama-LICENSE.txt")
     expected.update("tools/r7_polish/" + name for name in POLISH)
     private = {"board-pin.txt", "paired.py", "host/edge_speech/direct.py", "runtime/.env",
-               "runtime/Lib/local.pem", "runtime/identity.PFX", "qwen/sample.wav"}
+               "runtime/Lib/local.pem", "runtime/identity.PFX", "qwen/sample.wav",
+               "qwen/legacy.gguf", "polish-model/new.GGUF", "polish-model/new.gguf.part"}
     for name in expected | private:
         path = output / name
         path.parent.mkdir(parents=True, exist_ok=True)

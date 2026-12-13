@@ -3,7 +3,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import shutil
 from zipfile import ZipFile
 
 from host.edge_speech.local_qwen import MODEL, MODEL_SHA
@@ -19,10 +18,9 @@ def digest(path):
 
 
 def build(downloads, output):
-    model = downloads/MODEL
     runnable = downloads/RUNTIME
-    if digest(model) != MODEL_SHA or digest(runnable) != RUNTIME_SHA:
-        raise ValueError("Qwen or llama.cpp source hash")
+    if digest(runnable) != RUNTIME_SHA:
+        raise ValueError("llama.cpp source hash")
     binary = output/"runtime"
     binary.mkdir(parents=True, exist_ok=True)
     runtime = {}
@@ -38,8 +36,6 @@ def build(downloads, output):
                 runtime["runtime/"+name] = hashlib.sha256(content).hexdigest()
     if "runtime/llama-server.exe" not in runtime:
         raise ValueError("llama-server missing")
-    shutil.copyfile(model,output/MODEL)
-    shutil.copyfile(downloads/"Qwen-LICENSE.txt",output/"Qwen-LICENSE.txt")
     manifest = dict(model=MODEL,model_sha256=MODEL_SHA,
                     model_source="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF",
                     llama_cpp="b11865",llama_cpp_zip_sha256=RUNTIME_SHA,

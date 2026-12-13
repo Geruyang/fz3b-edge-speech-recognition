@@ -122,3 +122,17 @@ def test_review_even_when_nothing_accepted(window, monkeypatch):
     window.text_path = window.text_path.with_name("other.txt")
     window.finish_result("下一次", 16000)
     assert not window.review.isEnabled() and not window.suggestion
+
+
+def test_optional_model_skip_and_retry(window, monkeypatch):
+    from tools.r7_polish.desktop import ModelDialog
+    window.set_download_mode(True)
+    assert window.polish_button.isEnabled()
+    assert not window.auto_polish.isChecked()
+    monkeypatch.setattr(ModelDialog, "exec", lambda self: 0)
+    window.polish_button.click()
+    assert window.needs_model
+    monkeypatch.setattr(ModelDialog, "exec", lambda self: 1)
+    window.polish_button.click()
+    assert window.auto_polish.isChecked()
+    assert window.polish_button.text() == "整理"

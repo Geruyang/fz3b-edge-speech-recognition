@@ -55,6 +55,8 @@ ISCC.exe tools/r7_setup.iss
 
 ## 可选的本地整理
 
-公开版安装包内置 Qwen3-1.7B Dictation Polish 和 llama.cpp。勾选自动整理后，主框直接显示结果。「复制结果」复制当前文字，「整理」继续处理上一轮结果，取消时保留当前文字。原稿和 .整理.txt 分开保存。「查看模型建议」可人工复核、编辑和另存。可运行 runtime\\python.exe -B tools/r7_polish/replay.py 原稿.txt 离线重整。
+公开版随附 llama.cpp，不含模型权重。安装时可选择 hf-mirror.com 第三方镜像或 Hugging Face 原站，点击「同意并下载」后获取 Qwen3-1.7B Dictation Polish（约 1.42 GB）。下载可暂停续传，SHA-256 校验通过后才会启用。静默安装或选择「暂不下载」仍可正常转写，之后可在客户端点击「下载整理模型」。已校验通过的模型会复用。
 
-源码构建默认不打包模型。按[校验表](https://github.com/Geruyang/fz3b-edge-speech-recognition/blob/V3.0/docs/qwen-manifest.json)准备 Qwen2.5 GGUF、llama.cpp ZIP 和 Qwen-LICENSE.txt，执行 python -m tools.package_qwen downloads qwen。再按[模型说明](https://github.com/Geruyang/fz3b-edge-speech-recognition/blob/V3.0/docs/dictation-model.md)将 Q6_K 文件、system_prompt.txt、许可和说明放入 polish-model，打包命令加上 --qwen qwen --polish polish-model。仅有旧 qwen 目录时仍可使用旧模型。启动前设置 FZ3B_POLISH_MODEL=legacy 可切回旧模型。
+勾选自动整理后，主框直接显示结果。「复制结果」复制当前文字，「整理」继续处理上一轮结果，取消时保留当前文字。原稿和 .整理.txt 分开保存。「查看模型建议」可人工复核、编辑和另存。可运行 runtime\\python.exe -B tools/r7_polish/replay.py 原稿.txt 离线重整。
+
+源码构建默认不打包模型。按[校验表](https://github.com/Geruyang/fz3b-edge-speech-recognition/blob/V3.0/docs/qwen-manifest.json)准备 llama.cpp ZIP，执行 python -m tools.package_qwen downloads qwen。再按[模型说明](https://github.com/Geruyang/fz3b-edge-speech-recognition/blob/V3.0/docs/dictation-model.md)将 system_prompt.txt、LICENSE.txt 和 NOTICE.md放入 polish-model，打包命令加上 --qwen qwen --polish polish-model。已自行准备旧版 GGUF 的用户可在启动前设置 FZ3B_POLISH_MODEL=legacy 可切回旧模型。
