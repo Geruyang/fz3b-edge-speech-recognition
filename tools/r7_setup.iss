@@ -1,0 +1,31 @@
+; Build the portable directory with tools/package_desktop.py before running ISCC.
+#define Client "..\dist\FZ3B-Transcribe-Windows-R7"
+#define PrivateFiles "board-pin.txt,paired.py,direct.py,.env*,*.pfx,*.p12,*.pem,*.key,*.wav,*.pcm,*.log,__pycache__,*.pyc"
+
+[Setup]
+AppId=FZ3B.Transcribe.R7.Public
+AppName=FZ3B Transcribe R7 (Public)
+AppVersion=2.0.2
+DefaultDirName={localappdata}\Programs\FZ3B-Transcribe-R7-Public
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+OutputDir=..\dist
+OutputBaseFilename=FZ3B-Transcribe-Windows-R7-Setup
+Compression=zip/1
+WizardStyle=modern
+DisableProgramGroupPage=yes
+UninstallDisplayIcon={app}\runtime\pythonw.exe
+
+[Files]
+; Only package the known entry points and build directories, never a paired workstation.
+Source: "{#Client}\launch.pyw"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Client}\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Client}\FZ3B-Transcribe.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Client}\host\edge_speech\*.py"; DestDir: "{app}\host\edge_speech"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion
+Source: "{#Client}\runtime\*"; DestDir: "{app}\runtime"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion recursesubdirs
+Source: "{#Client}\qwen\*"; DestDir: "{app}\qwen"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+
+[Icons]
+Name: "{userdesktop}\FZ3B Transcribe R7 (Public)"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-B ""{app}\launch.pyw"""; WorkingDir: "{app}"
+Name: "{userprograms}\FZ3B Transcribe R7 (Public)"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-B ""{app}\launch.pyw"""; WorkingDir: "{app}"
+Name: "{userprograms}\FZ3B Transcribe R7 (Public Manual)"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-B ""{app}\launch.pyw"" --manual"; WorkingDir: "{app}"

@@ -1,12 +1,29 @@
 # FZ3B Edge Speech Recognition
 
-**让一块开发板听懂中英文，把原稿留在自己手里。**
+在 Windows 上录音或打开 WAV，通过局域网把音频送到 FZ3B。板上的 Cortex-A53 和可编程逻辑协同完成中英文识别，原音与逐字稿保存在电脑上。可选的本地 Qwen 能整理标点，整个流程无需云端 API。
 
-用 Windows 麦克风录音，或打开已有 WAV。音频沿局域网送到 FZ3B，板上的 Cortex-A53 和 FPGA 一起完成识别。桌面端保留原音与逐字稿，可以再用本机 Qwen 整理标点。推理无需云端 API。
+**桌面客户端 V2.0.2 · 板端 V2.0 / VFlow R7**
+
+默认选择「SenseVoice R7 · ZYNQ UltraScale+」和「连续识别（推荐）」。长录音会自动分批，录音过程中即可看到已完成批次的文字。单批上限 10.5 秒，录音总时长不受这个上限限制。
+
+[首次连接与一键直连](host/README.md#连接开发板) · [构建 Windows 安装包](host/README.md#构建-windows-安装包) · [板端部署](ps/) · [性能报告 PDF](docs/FZ3B-R7-performance.pdf)
 
 ![Windows 音频经 SSH 送入 A53，由 200 MHz FPGA 复用同一计算核完成 70 层和词表投影，再由 A53 解码、返回文字](docs/architecture.svg)
 
-[性能报告 PDF](docs/FZ3B-R7-performance.pdf) · [客户端](host/README.md) · [板端程序与驱动](ps/) · [FPGA 实现](pl/) · [逐次测量](docs/measurements.csv) · [逐层计数](docs/layers.csv) · [参与开发](CONTRIBUTING.md)
+[FPGA 实现](pl/) · [逐次测量](docs/measurements.csv) · [逐层计数](docs/layers.csv) · [参与开发](CONTRIBUTING.md)
+
+## 使用 Windows 客户端
+
+1. **准备板卡。** 按[模型打包说明](ps/model/)和[板端构建指引](ps/)跑通 CPU。硬件加速还需[重建 Vivado 工程](pl/)并核对内核、设备树、固件和驱动。仅部署到 `/run/fzspeech-sanm` 的文件会在重启后丢失。V1.0 的 Zipformer 驱动及位流不能混用。
+2. **配置连接。** 从板端可信终端核对 SSH 主机指纹，按[连接说明](host/README.md#连接开发板)将指纹写入本机的 `board-pin.txt`。公开仓库提供源码和打包脚本，需自行准备板卡配置、运行库及模型。
+3. **启动客户端。** 在仓库根目录用 Python 3.12 虚拟环境运行以下命令。
+
+```powershell
+python -m pip install -r requirements.txt
+python -m host.edge_speech.desktop
+```
+
+输入板卡地址和账户，点「预加载模型」。看到「已连接 FZ3B」后，点「开始录音」或「打开 WAV」。停止录音后会提交最后一批音频。点「打开保存位置」查看原音和文本。已配置 SSH 代理的电脑可启用[启动时自动连接](host/README.md#连接开发板)。
 
 ## 一段中英混合录音，三条实测路径
 
@@ -26,7 +43,7 @@
 
 参考板布线使用 58,668 LUT、55,188 FF、161 BRAM36 和 183 DSP。200 MHz 建立余量仅 +0.009 ns，更换板卡或重新综合后请重新核对时序。详细数据见[封存硬件记录](pl/reference.json)与[分阶段实测](docs/benchmark.json)。
 
-## 从哪里开始
+## 测试与复现
 
 **没有开发板也可以运行测试。** 在 Python 3.12 环境执行以下命令。离线检查覆盖音频分段、尾样本、会话复用、身份拒绝和硬件输入哈希。
 
@@ -35,16 +52,7 @@ python -m pip install pytest
 python check.py
 ```
 
-**准备板端。** 按[模型打包说明](ps/model/)取得指定 SenseVoice Small INT8，先用[板端构建指引](ps/)跑通 CPU。FPGA 路径还需[重建 Vivado 工程](pl/)、核对目标内核、设备树、固件和驱动配对。参考程序运行于临时目录 `/run/fzspeech-sanm`，重启后需要重新部署。V1.0 的 Zipformer 驱动和位流不能与本版混用。
-
-**启动 Windows 客户端。** 先从板端可信终端核对 SSH 主机公钥指纹，按[连接说明](host/README.md)在仓库根目录创建不提交的 `board-pin.txt`。在 Python 3.12 虚拟环境执行以下命令。
-
-```powershell
-python -m pip install -r requirements.txt
-python -m host.edge_speech.desktop
-```
-
-选择音源、填写板卡地址和账户。点「预加载模型」可以提前准备会话。长录音会按停顿或 10.5 秒上限分批，批间识别上下文独立。原音连续保存。可选 Qwen 依赖按[校验表](docs/qwen-manifest.json)取得，将指定的 GGUF、`llama-b11865-bin-win-cpu-x64.zip` 及模型的许可文件 `Qwen-LICENSE.txt` 放入 `downloads`，运行 `python -m tools.package_qwen downloads qwen`。
+安装 `requirements.txt` 里的桌面依赖后，测试还会检查默认模式、升级时的设置迁移及自动连接。可选的本地 Qwen 见[客户端说明](host/README.md#可选的本地整理)。
 
 **复测自己的音频。** 把 `$env:FZ3B_ADDRESS` 设为自己的板卡地址，选取不超过 10.5 秒的 16 kHz 单声道 PCM WAV。工具提示输入密码，也可加 `--agent` 使用 SSH 代理。输出含逐次时延和音频摘要，省略原稿。
 

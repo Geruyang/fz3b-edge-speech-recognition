@@ -2,11 +2,13 @@
 from datetime import datetime
 from pathlib import Path
 import audioop
+import os
 import sys
 from threading import Thread
+from time import monotonic
 from uuid import uuid4
 
-from PySide6.QtCore import Qt, QSettings, QUrl, Signal
+from PySide6.QtCore import Qt, QSettings, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtMultimedia import QAudio, QAudioFormat, QAudioSource, QMediaDevices
 from PySide6.QtWidgets import (
@@ -49,7 +51,7 @@ class Desktop(QWidget):
     failed = Signal(str)
     polished = Signal(str, object)
     polish_error = Signal(str)
-    prepared = Signal(str)
+    prepared = Signal(object)
 
     def __init__(self, archive=None, connector=connect, qwen_folder=None):
         super().__init__()
@@ -58,6 +60,10 @@ class Desktop(QWidget):
         self.connector = connector
         self.r7_connection = R7Connection(connector)
         self.busy = self.warming = False
+        self.retry = QTimer(self)
+        self.retry.setSingleShot(True)
+        self.retry.timeout.connect(self.try_startup)
+        self.startup_target = None
         bundle = qwen_folder or Path(__file__).resolve().parents[2]/"qwen"
         self.qwen = Qwen(bundle) if (bundle/"manifest.json").is_file() else None
         self.polishing = False
@@ -108,19 +114,24 @@ class Desktop(QWidget):
         form.addRow("板卡地址", connection)
         form.addRow("USB 麦克风", self.mics)
         self.engine = QComboBox()
-        self.engine.addItem("SenseVoice R7 · FPGA", "r7-pl")
+        self.engine.addItem("SenseVoice R7 · ZYNQ UltraScale+", "r7-pl")
         self.engine.addItem("SenseVoice R7 · 板端 CPU", "r7-cpu")
         self.engine.addItem("SenseVoice R7 · 板端 CPU 速度优先（高占用）", "r7-cpu-fast")
         selected = self.engine.findData(self.settings.value("engine", "r7-pl"))
         self.engine.setCurrentIndex(max(0, selected))
         form.addRow("推理后端", self.engine)
         self.segmentation = QComboBox()
+        self.segmentation.addItem("连续识别（推荐）", "continuous")
         self.segmentation.addItem("智能分段 · 中英混合", "adaptive")
-        self.segmentation.addItem("连续 · 每批最多 10.5 秒", "continuous")
         self.segmentation.addItem("长停顿后分段", "legacy")
-        selected = self.segmentation.findData(self.settings.value("segmentation", "adaptive"))
-        self.segmentation.setCurrentIndex(max(0, selected))
-        self.segmentation.setToolTip("智能分段随环境底噪调整，并在停顿后重新起句。录音始终完整保存。")
+        # Migrate the pre-2.0.1 default once. Keep later choices across upgrades.
+        selected = self.segmentation.findData(self.settings.value("segmentation", "continuous"))
+        if self.settings.value("modeDefaultsVersion") != "2.0.1" or selected < 0:
+            self.settings.setValue("segmentation", "continuous")
+            self.settings.setValue("modeDefaultsVersion", "2.0.1")
+            selected = self.segmentation.findData("continuous")
+        self.segmentation.setCurrentIndex(selected)
+        self.segmentation.setToolTip("连续识别自动分批，单批最多 10.5 秒。智能分段按停顿切分。原音连续保存。")
         form.addRow("转写模式", self.segmentation)
         layout.addLayout(form)
         actions = QHBoxLayout()
@@ -211,7 +222,33 @@ class Desktop(QWidget):
             self.polish_button.setEnabled(self.polishing or (not self.busy and bool(self.final_text)))
             self.compare.setEnabled(bool(self.polished_text))
 
-    def prepare_engine(self):
+    def start_connection(self):
+        """Opt in to automatic preload with a pinned board and SSH agent."""
+        address = os.getenv("FZ3B_ADDRESS", "").strip()
+        if os.getenv("FZ3B_AUTOCONNECT") != "1" or not address:
+            return
+        self.host.setText(address)
+        self.user.setText(os.getenv("FZ3B_USER", "root"))
+        if not host_pin():
+            self.set_status("自动连接需要先配置板卡 SSH 主机指纹", True)
+            return
+        self.startup_target = (address, self.user.text(), self.engine.currentData())
+        self.retry_until = monotonic() + 175
+        self.try_startup()
+
+    def try_startup(self):
+        target = (self.host.text(), self.user.text(), self.engine.currentData())
+        if (self.isVisible() and self.prepare_button.isEnabled() and not self.password.text()
+                and self.startup_target == target and monotonic() < self.retry_until
+                and self.r7_connection.session is None):
+            self.prepare_engine(automatic=True)
+        else:
+            self.startup_target = None
+
+    def prepare_engine(self, *, automatic=False):
+        if not automatic:
+            self.retry.stop()
+            self.startup_target = None
         connection = (self.host.text().strip(), self.user.text().strip(), self.password.text(),
                       self.engine.currentData())
         self.warming = True
@@ -221,16 +258,23 @@ class Desktop(QWidget):
             try:
                 self.r7_connection.prepare(*connection[:3], host_pin(), connection[3])
             except Exception as exc:
-                self.prepared.emit(str(exc) or "模型未就绪")
+                self.prepared.emit(exc)
             else:
-                self.prepared.emit("")
+                self.prepared.emit(None)
         Thread(target=work, daemon=True).start()
 
     def finish_prepare(self, error):
         self.warming = False
         self.controls()
         if not self.busy and not self.spool:
-            self.set_status("预加载失败 · " + error if error else "模型已就绪 · 空闲 60 秒后释放", bool(error))
+            transient = isinstance(error, (TimeoutError, ConnectionRefusedError, ConnectionResetError))
+            if self.startup_target and (transient or getattr(error, "winerror", None) in (10050, 10051, 10065)):
+                if monotonic() + 5 < self.retry_until:
+                    self.set_status("正在等待板卡网络 · 5 秒后重试")
+                    self.retry.start(5000)
+                    return
+            self.set_status(f"预加载失败 · {error}" if error else "已连接 FZ3B · 可直接录音或打开 WAV", bool(error))
+        self.startup_target = None
 
     def archive_paths(self):
         self.archive.mkdir(parents=True, exist_ok=True)
@@ -325,6 +369,8 @@ class Desktop(QWidget):
         self.start_worker(wav_blocks(path))
 
     def start_worker(self, blocks):
+        self.retry.stop()
+        self.startup_target = None
         self.busy = True
         self.final_text = self.polished_text = ""
         self.text.clear()
@@ -479,6 +525,8 @@ def main():
     app.setApplicationName("FZ3B 转写")
     window = Desktop()
     window.show()
+    if "--manual" not in sys.argv:
+        window.start_connection()
     return app.exec()
 
 

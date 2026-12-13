@@ -1,15 +1,54 @@
-# FZ3B 本地语音转写
+# FZ3B 语音转写客户端 · V2.0.2
 
-先按 PS 部署说明装载 R7 修订版。在板端可信终端用 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` 核实 SSH 服务器实际使用的公钥指纹。将完整的 `SHA256:…` 单独一行保存到启动器旁的 board-pin.txt，或设置 FZ3B_HOST_PIN 环境变量。若服务器提供另一种主机密钥，请从可信终端核对对应公钥。每次连接均先验证主机身份。
+Windows 客户端支持麦克风录音和 PCM WAV 文件。默认使用「SenseVoice R7 · ZYNQ UltraScale+」与「连续识别（推荐）」。软件仍以 `r7-pl` 调用同一条板端加速路径。
 
-本机便携版双击 FZ3B-Transcribe.cmd。将麦克风接到 Windows，填写板卡地址（IPv6 链路本地地址要带 %网卡编号）。密码仅在本次客户端进程内使用，留空时使用 SSH 代理。重启板卡会清空临时部署目录，需要重新部署。
+## 连接开发板
 
-选择「麦克风 (UGREEN Camera 2K)」并开始录音。界面会显示音量、时长和板卡返回的临时原稿。点击「停止录音」后，客户端发送剩余音频，等待板卡确认收到的样本数并返回最终原稿。可以复制文字，也可以从「打开保存位置」找到 WAV 和 TXT。
+先按[板端说明](../ps/)准备 R7 应用、模型和对应固件。客户端会连接已部署的板卡。若只部署到 `/run/fzspeech-sanm`，重启后需要重新部署。
 
-「打开 WAV」可重新转写已有录音。连接出错时，客户端会在主机继续录音，停止后可打开保存的 WAV 再提交。
+1. 从可信的板端终端运行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`，核实 SSH 服务器实际提供的密钥。若服务器使用其他密钥，请核对相应公钥。
+2. 把完整的 `SHA256:…` 指纹单独写入 `launch.pyw` 旁的 `board-pin.txt`，或设置 `FZ3B_HOST_PIN` 环境变量。环境变量优先。主机指纹通过校验后才会进行身份认证。
+3. 在仓库根目录运行 `python -m host.edge_speech.desktop`。便携版双击 `FZ3B-Transcribe.cmd`，安装版打开桌面快捷方式。
+4. 填写板卡地址和用户名。IPv6 链路本地地址需附带 `%网卡编号`。输入密码或留空使用 SSH 代理，点「预加载模型」。出现「已连接 FZ3B」后即可录音或打开 WAV。客户端不会把密码写入设置。
 
-默认使用「智能分段 · 中英混合」。短暂停顿后恢复说话时，客户端重新建立识别上下文，并为新段保留起句前的短缓冲。可从「转写模式」切换到连续识别或只在较长停顿后分段。
+**一键直连**适用于已在 SSH 代理中加载密钥的电脑。配置好主机指纹后，可在 PowerShell 中试用，替换示例地址和用户名。
 
-「推理后端」优先使用 SenseVoice R7 FPGA。板端 CPU 有常规和速度优先两档，后者占用接近四个核心。点「预加载模型」可先建立会话，此时仍可开始录音。空闲 60 秒后释放模型。R7 单次最多处理 10.5 秒，长录音顺序分批，每批独立识别，原音仍连续保存。测固定 WAV 时选「连续」。FPGA 请求失败会显示错误，可选择 CPU 再打开原录音。
+```powershell
+$env:FZ3B_ADDRESS = '192.0.2.10'
+$env:FZ3B_USER = 'root'
+$env:FZ3B_AUTOCONNECT = '1'
+python -m host.edge_speech.desktop
+```
 
-带 Qwen 的版本会在原稿保存后启动 Windows 本地整理。通过「查看整理稿」对照两份文字，可以取消整理，也可以关闭自动整理后手动发起。整理稿使用单独的 TXT 文件。
+以上变量只对当前终端及其子进程生效。若要从桌面快捷方式直连，请将同名变量配置为 Windows 用户环境变量，并重新登录。自动连接遇到暂时的网络故障会每 5 秒重试，最多等待约 3 分钟。指纹不符或认证失败时会停止重试。可用 `python -m host.edge_speech.desktop --manual` 或开始菜单的「FZ3B Transcribe R7 (Public Manual)」跳过自动连接。
+
+## 录音和转写
+
+选择麦克风，按 **Ctrl+R** 开始或停止录音。按 **Ctrl+O** 打开已有 WAV。录音过程中窗口会显示音量、时长和已返回的文字。停止后会发送剩余音频并核对样本数。点「打开保存位置」查看用户文档目录下的 `FZ3B 转写` 文件夹。连接失败时本机继续录音，稍后可重新打开保存的 WAV。
+
+| 转写模式 | 何时提交音频 |
+| --- | --- |
+| 连续识别（推荐） | 每满 10.5 秒提交一批，结束时提交尾段，短暂停顿不会触发切分 |
+| 智能分段 · 中英混合 | 根据底噪和停顿判断起句位置，保留起句前的短缓冲 |
+| 长停顿后分段 | 遇到较长停顿时切分 |
+
+三种模式的单批上限均为 10.5 秒。批间识别上下文独立，原音连续保存。首次从旧默认设置升级时切换到连续识别，此后会记住实际转写时选择的模式。
+
+板端 CPU 有常规和速度优先两档，后者可能占用接近四个核心。空闲 60 秒后客户端释放会话。若出现 `SANM device open failed`，先确认其他窗口已释放板端设备，再检查驱动和板端部署。
+
+## 构建 Windows 安装包
+
+在 Windows x64 上准备 Python 3.12 和 Inno Setup 6，确保 `ISCC.exe` 在 PATH 中。在仓库根目录使用全新的依赖目录和输出目录。
+
+```powershell
+python -m pip install --target build/qt PySide6==6.8.3
+python -m pip install --target build/ssh paramiko==3.5.1
+python -m tools.package_desktop dist/FZ3B-Transcribe-Windows-R7 --qt build/qt --ssh build/ssh
+ISCC.exe tools/r7_setup.iss
+```
+
+`dist` 下会生成便携目录、ZIP 和 `FZ3B-Transcribe-Windows-R7-Setup.exe`。安装包按当前用户安装，默认不签名。请从干净的构建目录打包，避免将个人连接资料、录音及签名材料放入分发目录。分发前请核对[第三方依赖及许可](../THIRD_PARTY.md)。
+
+## 可选的本地整理
+
+按[校验表](../docs/qwen-manifest.json)获取 GGUF、`llama-b11865-bin-win-cpu-x64.zip` 和模型许可文件 `Qwen-LICENSE.txt`，放入 `downloads` 后运行 `python -m tools.package_qwen downloads qwen`。制作便携版时可给 `tools.package_desktop` 增加 `--qwen qwen`。原稿与整理稿分别保存，可取消自动整理或手动发起。

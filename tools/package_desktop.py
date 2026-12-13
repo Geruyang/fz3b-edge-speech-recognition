@@ -9,12 +9,14 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "host/edge_speech"
 WINDOWS_MODULES = ("desktop.py", "local_capture.py", "r7_transport.py", "sanm_r7.py",
                    "local_qwen.py")
+PRIVATE_PATTERNS = ("board-pin.txt", "paired.py", "direct.py", ".env*", "*.pfx", "*.p12",
+                    "*.pem", "*.key", "*.wav", "*.pcm", "*.log", "__pycache__", "*.pyc")
 
 
 def copy(source, dest):
     if source.is_dir():
         shutil.copytree(source, dest, dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                        ignore=shutil.ignore_patterns(*PRIVATE_PATTERNS))
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, dest)
@@ -28,11 +30,11 @@ def package(output, qt, ssh, qwen=None):
                  "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt", "DLLs"):
         copy(python / name, runtime / name)
     shutil.copytree(python / "Lib", runtime / "Lib", ignore=shutil.ignore_patterns(
-        "site-packages", "__pycache__", "*.pyc", "test", "tests", "idlelib", "turtledemo", "tkinter"
+        "site-packages", *PRIVATE_PATTERNS, "test", "tests", "idlelib", "turtledemo", "tkinter"
     ))
     deps = runtime / "Lib/site-packages"
     for p in ssh.iterdir():
-        if p.name != "bin":
+        if p.name != "bin" and not any(p.match(pattern) for pattern in PRIVATE_PATTERNS):
             copy(p, deps / p.name)
     for p in qt.iterdir():
         if p.name == "shiboken6" or p.name.endswith(".dist-info"):
@@ -68,10 +70,16 @@ def copy_client(output):
 
 
 def write_archive(output, archive):
-    files = sorted(p for p in output.rglob("*") if p.is_file() and p.name != "board-pin.txt"
-                   and "__pycache__" not in p.parts)
+    # An existing portable directory may already have been paired or used for recording.
+    files = [output / name for name in ("launch.pyw", "FZ3B-Transcribe.cmd", "README.md")]
+    files.extend(output / "host/edge_speech" / name for name in WINDOWS_MODULES)
+    for folder in ("runtime", "qwen"):
+        for path in (output / folder).rglob("*"):
+            if (path.is_file() and "__pycache__" not in path.parts
+                    and not any(path.match(pattern, case_sensitive=False) for pattern in PRIVATE_PATTERNS)):
+                files.append(path)
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
-        for file in files:
+        for file in sorted(files):
             z.write(file, output.name + "/" + file.relative_to(output).as_posix())
     print(archive, archive.stat().st_size)
 
