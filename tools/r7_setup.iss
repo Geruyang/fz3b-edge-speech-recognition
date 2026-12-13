@@ -1,14 +1,16 @@
 ; Build the portable directory with tools/package_desktop.py before running ISCC.
+#ifndef Client
 #define Client "..\dist\FZ3B-Transcribe-Windows-R7"
+#endif
 #define PrivateFiles "board-pin.txt,paired.py,direct.py,.env*,*.pfx,*.p12,*.pem,*.key,*.wav,*.pcm,*.log,__pycache__,*.pyc"
 
 [Setup]
 AppId=FZ3B.Transcribe.R7.Public
 AppName=FZ3B Transcribe R7 (Public)
-AppVersion=2.1
+AppVersion=3.0
 AppPublisher=Ruyang Ge
-VersionInfoVersion=2.1.0.0
-VersionInfoProductVersion=2.1.0.0
+VersionInfoVersion=3.0.0.0
+VersionInfoProductVersion=3.0.0.0
 DefaultDirName={localappdata}\Programs\FZ3B-Transcribe-R7-Public
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -30,6 +32,9 @@ Source: "{#Client}\FZ3B-Transcribe.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Client}\host\edge_speech\*.py"; DestDir: "{app}\host\edge_speech"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion
 Source: "{#Client}\runtime\*"; DestDir: "{app}\runtime"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion recursesubdirs
 Source: "{#Client}\qwen\*"; DestDir: "{app}\qwen"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+
+Source: "{#Client}\tools\r7_polish\*.py"; DestDir: "{app}\tools\r7_polish"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion
+Source: "{#Client}\polish-model\*"; DestDir: "{app}\polish-model"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{userdesktop}\FZ3B Transcribe R7 (Public)"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-B ""{app}\launch.pyw"""; WorkingDir: "{app}"

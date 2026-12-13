@@ -1,16 +1,16 @@
 # FZ3B Edge Speech Recognition
 
-在 Windows 上录音或打开 WAV，通过局域网把音频送到 FZ3B。板上的 Cortex-A53 和可编程逻辑协同完成中英文识别，原音与逐字稿保存在电脑上。可选的本地 Qwen 能整理标点，整个流程无需云端 API。
+在 Windows 上录音或打开 WAV，通过局域网把音频送到 FZ3B。板上的 Cortex-A53 和可编程逻辑协同完成中英文识别，原音与逐字稿保存在电脑上。随包的 Qwen3-1.7B 听写模型在本机整理文本，整个流程无需云端 API。
 
-## [V2.1 下载](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V2.1)
+## [V3.0 下载](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V3.0)
 
 | 下载文件 | 使用场景 |
 | --- | --- |
-| [Windows x64 公开版安装包 · 已签名](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-Transcribe-Windows-R7-Public-Setup.exe) | 开发板已部署 R7 时，安装客户端并配置 SSH 即可转写。内含 Python 和 Qt，无需另装桌面运行库。 |
-| [CPU 源码压缩包 · ARM64](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-CPU-Source-R7.zip) | 包含板端应用、驱动和构建脚本。模型和板端运行库按 [PS 说明](ps/) 准备。 |
-| [PL 位流 · Vivado BIT](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-PL-R7.bit) | 适用于匹配的 FZ3B 参考板和 R7 设计。Linux PCAP 加载需要对应的 `sanm.pcap.bin`，请勿直接改名。 |
+| [Windows x64 公开版安装包 · 已签名](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V3.0/FZ3B-Transcribe-Windows-R7-Public-Setup.exe) | 开发板已部署 R7 时，安装客户端并配置 SSH 即可转写。内含 Python 和 Qt，无需另装桌面运行库。 |
+| [CPU 源码压缩包 · ARM64](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V3.0/FZ3B-CPU-Source-R7.zip) | 包含板端应用、驱动和构建脚本。模型和板端运行库按 [PS 说明](ps/) 准备。 |
+| [PL 位流 · Vivado BIT](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V3.0/FZ3B-PL-R7.bit) | 适用于匹配的 FZ3B 参考板和 R7 设计。Linux PCAP 加载需要对应的 `sanm.pcap.bin`，请勿直接改名。 |
 
-V2.1 沿用已验证的 VFlow R7 硬件与板端程序。公开版安装包使用 Ruyang Ge 的自签名证书，Windows 可能显示「未知发布者」。下载后可对照[发布页的 SHA-256](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V2.1) 校验文件。
+V3.0 沿用已验证的 VFlow R7 硬件与板端程序。公开版安装包使用 Ruyang Ge 的自签名证书，Windows 可能显示「未知发布者」。下载后可对照[发布页的 SHA-256](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V3.0) 校验文件。
 
 默认选择「SenseVoice R7 · ZYNQ UltraScale+」和「连续识别（推荐）」。长录音会自动分批，录音过程中即可看到已完成批次的文字。单批上限 10.5 秒，录音总时长不受这个上限限制。
 
@@ -19,6 +19,13 @@ V2.1 沿用已验证的 VFlow R7 硬件与板端程序。公开版安装包使�
 ![Windows 音频经 SSH 送入 A53，由 200 MHz FPGA 复用同一计算核完成 70 层和词表投影，再由 A53 解码、返回文字](docs/architecture.svg)
 
 [FPGA 实现](pl/) · [逐次测量](docs/measurements.csv) · [逐层计数](docs/layers.csv) · [参与开发](CONTRIBUTING.md)
+
+## V3.0 的变化
+
+- 转写结束后，主框直接显示整理结果。「整理」以上一轮结果为输入，「对照原稿」可核对原始转写。
+- 客户端在分批时优先选取停顿，结合声音持续时间过滤静音中的短词。很轻的独立应答可能被过滤，请保留录音。
+- 中文正文、列表和独立英文段分别校对。检测到漏句时保留原文或按行重试。数字、人名、单位和否定词仍请结合录音复核。
+- Windows 安装包包含离线模型，无需 API 密钥。板端已部署 R7 的用户只需升级电脑客户端。
 
 ## 使用 Windows 客户端
 

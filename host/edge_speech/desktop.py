@@ -44,7 +44,7 @@ QProgressBar::chunk { background:#288c75; border-radius:3px; }
 """
 
 
-class Desktop(QWidget):
+class BaseDesktop(QWidget):
     ready = Signal()
     partial = Signal(str)
     completed = Signal(str, int)
@@ -71,7 +71,7 @@ class Desktop(QWidget):
         self.spool = None
         self.source = self.device = self.audio_path = None
         self.audio_format = None
-        self.setWindowTitle("FZ3B · 本地语音转写 V2.1")
+        self.setWindowTitle("FZ3B · 本地语音转写 V3.0")
         self.setMinimumSize(650, 540)
         self.resize(820, 630)
         self.setStyleSheet(STYLE)
@@ -518,6 +518,13 @@ class Desktop(QWidget):
             if self.qwen:
                 self.qwen.close()
             event.accept()
+
+
+from tools.r7_polish.desktop import PolishMixin
+
+
+class Desktop(PolishMixin, BaseDesktop):
+    pass
 
 
 def main():

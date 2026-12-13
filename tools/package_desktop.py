@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "host/edge_speech"
 WINDOWS_MODULES = ("desktop.py", "local_capture.py", "r7_transport.py", "sanm_r7.py",
                    "local_qwen.py")
-NOTICES = ("LICENSE", "THIRD_PARTY.md", "LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-only.txt",
+POLISH = ("audio.py", "desktop.py", "engine.py", "models.py", "replay.py", "example.py")
+NOTICES = ("LICENSES/llama-LICENSE.txt", "LICENSE", "THIRD_PARTY.md", "LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-only.txt",
            "LICENSES/GPL-2.0-only.txt", "LICENSES/Linux-syscall-note.txt", "LICENSES/MIT.txt")
 PRIVATE_PATTERNS = ("board-pin.txt", "paired.py", "direct.py", ".env*", "*.pfx", "*.p12",
                     "*.pem", "*.key", "*.wav", "*.pcm", "*.log", "__pycache__", "*.pyc")
@@ -24,7 +25,7 @@ def copy(source, dest):
         shutil.copy2(source, dest)
 
 
-def package(output, qt, ssh, qwen=None):
+def package(output, qt, ssh, qwen=None, polish=None):
     output.mkdir(parents=True, exist_ok=False)
     runtime = output / "runtime"
     python = Path(sys.base_prefix)
@@ -56,6 +57,10 @@ def package(output, qt, ssh, qwen=None):
     copy_client(output)
     if qwen:
         copy(qwen,output/"qwen")
+    if polish:
+        if not qwen:
+            raise ValueError("--polish needs --qwen for llama.cpp")
+        copy(polish, output/"polish-model")
     # Keep Python isolated from globally installed packages and PATH.
     (runtime / "python312._pth").write_text(".\nDLLs\nLib\nLib/site-packages\n..\n", encoding="ascii")
     (output / "launch.pyw").write_text("from host.edge_speech.desktop import main\nraise SystemExit(main())\n", encoding="ascii")
@@ -66,6 +71,8 @@ def package(output, qt, ssh, qwen=None):
 
 
 def copy_client(output):
+    for name in POLISH:
+        copy(ROOT/"tools/r7_polish"/name, output/"tools/r7_polish"/name)
     for name in WINDOWS_MODULES:
         copy(APP / name, output / "host/edge_speech" / name)
     for name in NOTICES:
@@ -77,7 +84,8 @@ def write_archive(output, archive):
     # An existing portable directory may already have been paired or used for recording.
     files = [output / name for name in ("launch.pyw", "FZ3B-Transcribe.cmd", "README.md", *NOTICES)]
     files.extend(output / "host/edge_speech" / name for name in WINDOWS_MODULES)
-    for folder in ("runtime", "qwen"):
+    files.extend(output/"tools/r7_polish"/name for name in POLISH)
+    for folder in ("runtime", "qwen", "polish-model"):
         for path in (output / folder).rglob("*"):
             if (path.is_file() and "__pycache__" not in path.parts
                     and not any(path.match(pattern, case_sensitive=False) for pattern in PRIVATE_PATTERNS)):
@@ -105,10 +113,11 @@ if __name__ == "__main__":
     cli.add_argument("--ssh", type=Path)
     cli.add_argument("--refresh", action="store_true")
     cli.add_argument("--qwen", type=Path)
+    cli.add_argument("--polish", type=Path)
     config = cli.parse_args()
     if config.refresh:
         refresh(config.output.resolve())
     elif config.ssh:
-        package(config.output.resolve(), config.qt, config.ssh, config.qwen)
+        package(config.output.resolve(), config.qt, config.ssh, config.qwen, config.polish)
     else:
         cli.error("--ssh is required to build a new package")

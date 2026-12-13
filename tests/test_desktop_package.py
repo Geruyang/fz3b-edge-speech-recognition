@@ -1,6 +1,6 @@
 from zipfile import ZipFile
 
-from tools.package_desktop import WINDOWS_MODULES, copy_client, write_archive
+from tools.package_desktop import POLISH, WINDOWS_MODULES, copy_client, write_archive
 
 
 def test_refresh_does_not_publish_workstation_files(tmp_path):
@@ -10,6 +10,8 @@ def test_refresh_does_not_publish_workstation_files(tmp_path):
                 "LICENSE", "THIRD_PARTY.md", "LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-only.txt",
                 "LICENSES/GPL-2.0-only.txt", "LICENSES/Linux-syscall-note.txt", "LICENSES/MIT.txt",
                 "qwen/manifest.json", *("host/edge_speech/" + name for name in WINDOWS_MODULES)}
+    expected.add("LICENSES/llama-LICENSE.txt")
+    expected.update("tools/r7_polish/" + name for name in POLISH)
     private = {"board-pin.txt", "paired.py", "host/edge_speech/direct.py", "runtime/.env",
                "runtime/Lib/local.pem", "runtime/identity.PFX", "qwen/sample.wav"}
     for name in expected | private:
