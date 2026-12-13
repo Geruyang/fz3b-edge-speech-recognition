@@ -2,7 +2,7 @@
 
 未单独标注的本项目原创代码使用 [Apache License 2.0](LICENSE)。源文件已有的许可标识优先，驱动适用 [GPL-2.0](LICENSES/GPL-2.0-only.txt)，标注系统调用例外的接口同时参见 [Linux-syscall-note](LICENSES/Linux-syscall-note.txt)。标注 MIT 的设备调用代码见 [MIT](LICENSES/MIT.txt)。
 
-下列依赖由使用者另行取得，各自的许可和使用条件继续适用。
+V2.1 公开版 Windows 安装包附带桌面运行依赖。板端模型、板端运行库、厂商工具和可选整理模型需另行准备。
 
 | 用途 | 项目 |
 | --- | --- |
@@ -12,4 +12,8 @@
 | 客户端 | [Python](https://www.python.org/)、[PySide6](https://doc.qt.io/qtforpython-6/)、[Paramiko](https://www.paramiko.org/) |
 | 可选整理 | [Qwen2.5-0.5B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)、[llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b11865)。客户端在本机核对模型及运行文件，另存整理稿 |
 
-本版发布源码、重建方法和测量数据。厂商工具、模型权重、运行库、录音及个人连接设置均不随代码分发。
+## V2.1 发布文件
+
+Windows 安装包使用 CPython 3.12.14，许可见安装目录的 `runtime/LICENSE.txt`。[PySide6 6.8.3](https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.8.3) 和 [Qt 6.8.3](https://download.qt.io/archive/qt/6.8/6.8.3/single/) 以动态库形式使用，适用 [LGPL v3](LICENSES/LGPL-3.0-only.txt) 和其中引用的 [GPL v3](LICENSES/GPL-3.0-only.txt)。库和插件可用兼容版本替换。多媒体依赖包含 [FFmpeg 7.1](https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz)。[Paramiko 3.5.1](https://github.com/paramiko/paramiko/tree/3.5.1) 与其他 Python 依赖的许可随包保存在 `runtime/Lib/site-packages` 下各自的发行目录中。
+
+CPU 源码包对应仓库的 `ps/`，各文件适用上方列出的项目及驱动许可。PL 位流是参考板的已实现设计，涉及的 AMD IP 和工具适用各自条款。发布文件不包含开发板登录资料或个人录音。

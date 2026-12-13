@@ -2,7 +2,15 @@
 
 在 Windows 上录音或打开 WAV，通过局域网把音频送到 FZ3B。板上的 Cortex-A53 和可编程逻辑协同完成中英文识别，原音与逐字稿保存在电脑上。可选的本地 Qwen 能整理标点，整个流程无需云端 API。
 
-**桌面客户端 V2.0.2 · 板端 V2.0 / VFlow R7**
+## [V2.1 下载](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V2.1)
+
+| 下载文件 | 使用场景 |
+| --- | --- |
+| [Windows x64 公开版安装包 · 已签名](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-Transcribe-Windows-R7-Public-Setup.exe) | 开发板已部署 R7 时，安装客户端并配置 SSH 即可转写。内含 Python 和 Qt，无需另装桌面运行库。 |
+| [CPU 源码压缩包 · ARM64](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-CPU-Source-R7.zip) | 包含板端应用、驱动和构建脚本。模型和板端运行库按 [PS 说明](ps/) 准备。 |
+| [PL 位流 · Vivado BIT](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-PL-R7.bit) | 适用于匹配的 FZ3B 参考板和 R7 设计。Linux PCAP 加载需要对应的 `sanm.pcap.bin`，请勿直接改名。 |
+
+V2.1 沿用已验证的 VFlow R7 硬件与板端程序。公开版安装包使用 Ruyang Ge 的自签名证书，Windows 可能显示「未知发布者」。下载后可对照[发布页的 SHA-256](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V2.1) 校验文件。
 
 默认选择「SenseVoice R7 · ZYNQ UltraScale+」和「连续识别（推荐）」。长录音会自动分批，录音过程中即可看到已完成批次的文字。单批上限 10.5 秒，录音总时长不受这个上限限制。
 
@@ -14,22 +22,22 @@
 
 ## 使用 Windows 客户端
 
-1. **准备板卡。** 按[模型打包说明](ps/model/)和[板端构建指引](ps/)跑通 CPU。硬件加速还需[重建 Vivado 工程](pl/)并核对内核、设备树、固件和驱动。仅部署到 `/run/fzspeech-sanm` 的文件会在重启后丢失。V1.0 的 Zipformer 驱动及位流不能混用。
-2. **配置连接。** 从板端可信终端核对 SSH 主机指纹，按[连接说明](host/README.md#连接开发板)将指纹写入本机的 `board-pin.txt`。公开仓库提供源码和打包脚本，需自行准备板卡配置、运行库及模型。
-3. **启动客户端。** 在仓库根目录用 Python 3.12 虚拟环境运行以下命令。
+1. **准备板卡。** 已部署 R7 的用户可直接进入下一步。首次部署请先阅读[模型打包说明](ps/model/)和[板端构建指引](ps/)，使用硬件加速前核对[目标器件](pl/)、内核、设备树、固件和驱动。仅部署到 `/run/fzspeech-sanm` 的文件会在重启后丢失。
+2. **安装并配对。** 运行上方的 Windows 安装包，从板端可信终端核对 SSH 主机指纹，按[连接说明](host/README.md#连接开发板)将指纹写入本机的 `board-pin.txt`。公开版不含预设的板卡身份或登录凭据。
+3. **开始转写。** 打开桌面快捷方式「FZ3B Transcribe R7 (Public)」，输入板卡地址和账户，点「预加载模型」。看到「已连接 FZ3B」后，点「开始录音」或「打开 WAV」。停止录音后会提交最后一批音频。点「打开保存位置」查看原音和文本。已配置 SSH 代理的电脑可启用[启动时自动连接](host/README.md#连接开发板)。
+
+**从源码运行**时，请在仓库根目录用 Python 3.12 虚拟环境执行以下命令。
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m host.edge_speech.desktop
 ```
 
-输入板卡地址和账户，点「预加载模型」。看到「已连接 FZ3B」后，点「开始录音」或「打开 WAV」。停止录音后会提交最后一批音频。点「打开保存位置」查看原音和文本。已配置 SSH 代理的电脑可启用[启动时自动连接](host/README.md#连接开发板)。
-
 ## 一段中英混合录音，三条实测路径
 
 在同一台 FZ3B 上，10.053 秒录音通过 FPGA 路径 **1.611 秒** 返回原稿，约为常规四线程 CPU 的 **3.45 倍速度**。三种配置的原稿和 21 个词元完全一致。
 
-| V2.0 · VFlow R7 修订版 | 客户端收到原稿 | 推理进程 CPU 占用 | 适合的场景 |
+| VFlow R7 修订版 · 原始 V2.0 实测 | 客户端收到原稿 | 推理进程 CPU 占用 | 适合的场景 |
 | --- | ---: | ---: | --- |
 | 200 MHz FPGA + A53 | **1.611 s** | 10.0% | 日常转写，给其他板端任务留出 CPU |
 | A53 四线程 | 5.559 s | 339.8% | 纯软件对照，等待时允许工作线程休眠 |

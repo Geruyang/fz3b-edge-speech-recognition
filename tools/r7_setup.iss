@@ -5,12 +5,15 @@
 [Setup]
 AppId=FZ3B.Transcribe.R7.Public
 AppName=FZ3B Transcribe R7 (Public)
-AppVersion=2.0.2
+AppVersion=2.1
+AppPublisher=Ruyang Ge
+VersionInfoVersion=2.1.0.0
+VersionInfoProductVersion=2.1.0.0
 DefaultDirName={localappdata}\Programs\FZ3B-Transcribe-R7-Public
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=FZ3B-Transcribe-Windows-R7-Setup
+OutputBaseFilename=FZ3B-Transcribe-Windows-R7-Public-Setup
 Compression=zip/1
 WizardStyle=modern
 DisableProgramGroupPage=yes
@@ -20,6 +23,9 @@ UninstallDisplayIcon={app}\runtime\pythonw.exe
 ; Only package the known entry points and build directories, never a paired workstation.
 Source: "{#Client}\launch.pyw"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Client}\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Client}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Client}\THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Client}\LICENSES\*.txt"; DestDir: "{app}\LICENSES"; Flags: ignoreversion
 Source: "{#Client}\FZ3B-Transcribe.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Client}\host\edge_speech\*.py"; DestDir: "{app}\host\edge_speech"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion
 Source: "{#Client}\runtime\*"; DestDir: "{app}\runtime"; Excludes: "{#PrivateFiles}"; Flags: ignoreversion recursesubdirs

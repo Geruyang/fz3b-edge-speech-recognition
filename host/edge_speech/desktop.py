@@ -71,7 +71,7 @@ class Desktop(QWidget):
         self.spool = None
         self.source = self.device = self.audio_path = None
         self.audio_format = None
-        self.setWindowTitle("FZ3B · 本地语音转写")
+        self.setWindowTitle("FZ3B · 本地语音转写 V2.1")
         self.setMinimumSize(650, 540)
         self.resize(820, 630)
         self.setStyleSheet(STYLE)

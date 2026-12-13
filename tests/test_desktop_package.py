@@ -7,6 +7,8 @@ def test_refresh_does_not_publish_workstation_files(tmp_path):
     output = tmp_path / "client"
     copy_client(output)
     expected = {"README.md", "launch.pyw", "FZ3B-Transcribe.cmd", "runtime/python.exe",
+                "LICENSE", "THIRD_PARTY.md", "LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-only.txt",
+                "LICENSES/GPL-2.0-only.txt", "LICENSES/Linux-syscall-note.txt", "LICENSES/MIT.txt",
                 "qwen/manifest.json", *("host/edge_speech/" + name for name in WINDOWS_MODULES)}
     private = {"board-pin.txt", "paired.py", "host/edge_speech/direct.py", "runtime/.env",
                "runtime/Lib/local.pem", "runtime/identity.PFX", "qwen/sample.wav"}

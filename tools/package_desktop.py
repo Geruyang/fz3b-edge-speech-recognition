@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "host/edge_speech"
 WINDOWS_MODULES = ("desktop.py", "local_capture.py", "r7_transport.py", "sanm_r7.py",
                    "local_qwen.py")
+NOTICES = ("LICENSE", "THIRD_PARTY.md", "LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-only.txt",
+           "LICENSES/GPL-2.0-only.txt", "LICENSES/Linux-syscall-note.txt", "LICENSES/MIT.txt")
 PRIVATE_PATTERNS = ("board-pin.txt", "paired.py", "direct.py", ".env*", "*.pfx", "*.p12",
                     "*.pem", "*.key", "*.wav", "*.pcm", "*.log", "__pycache__", "*.pyc")
 
@@ -66,12 +68,14 @@ def package(output, qt, ssh, qwen=None):
 def copy_client(output):
     for name in WINDOWS_MODULES:
         copy(APP / name, output / "host/edge_speech" / name)
+    for name in NOTICES:
+        copy(ROOT / name, output / name)
     copy(ROOT / "host/README.md", output / "README.md")
 
 
 def write_archive(output, archive):
     # An existing portable directory may already have been paired or used for recording.
-    files = [output / name for name in ("launch.pyw", "FZ3B-Transcribe.cmd", "README.md")]
+    files = [output / name for name in ("launch.pyw", "FZ3B-Transcribe.cmd", "README.md", *NOTICES)]
     files.extend(output / "host/edge_speech" / name for name in WINDOWS_MODULES)
     for folder in ("runtime", "qwen"):
         for path in (output / folder).rglob("*"):

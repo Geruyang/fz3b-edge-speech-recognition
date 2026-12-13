@@ -1,14 +1,18 @@
-# FZ3B 语音转写客户端 · V2.0.2
+# FZ3B 语音转写客户端 · V2.1
 
 Windows 客户端支持麦克风录音和 PCM WAV 文件。默认使用「SenseVoice R7 · ZYNQ UltraScale+」与「连续识别（推荐）」。软件仍以 `r7-pl` 调用同一条板端加速路径。
 
+## 安装公开版
+
+下载 [Windows x64 安装包](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/download/V2.1/FZ3B-Transcribe-Windows-R7-Public-Setup.exe)，按当前用户安装。软件自带桌面运行环境，无需另装 Python。安装包使用 Ruyang Ge 的自签名证书，Windows 可能提示未知发布者。可用 `Get-FileHash -Algorithm SHA256 文件路径` 对照 [V2.1 发布页](https://github.com/Geruyang/fz3b-edge-speech-recognition/releases/tag/V2.1) 的摘要。
+
 ## 连接开发板
 
-先按[板端说明](../ps/)准备 R7 应用、模型和对应固件。客户端会连接已部署的板卡。若只部署到 `/run/fzspeech-sanm`，重启后需要重新部署。
+先按[板端说明](https://github.com/Geruyang/fz3b-edge-speech-recognition/tree/V2.1/ps)准备 R7 应用、模型和对应固件。客户端会连接已部署的板卡。若只部署到 `/run/fzspeech-sanm`，重启后需要重新部署。
 
 1. 从可信的板端终端运行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`，核实 SSH 服务器实际提供的密钥。若服务器使用其他密钥，请核对相应公钥。
-2. 把完整的 `SHA256:…` 指纹单独写入 `launch.pyw` 旁的 `board-pin.txt`，或设置 `FZ3B_HOST_PIN` 环境变量。环境变量优先。主机指纹通过校验后才会进行身份认证。
-3. 在仓库根目录运行 `python -m host.edge_speech.desktop`。便携版双击 `FZ3B-Transcribe.cmd`，安装版打开桌面快捷方式。
+2. 把完整的 `SHA256:…` 指纹单独写入 `launch.pyw` 旁的 `board-pin.txt`。安装版默认位置为 `%LOCALAPPDATA%\Programs\FZ3B-Transcribe-R7-Public\board-pin.txt`。也可设置优先级更高的 `FZ3B_HOST_PIN` 环境变量。主机指纹通过校验后才会进行身份认证。
+3. 安装版打开桌面快捷方式「FZ3B Transcribe R7 (Public)」。便携版双击 `FZ3B-Transcribe.cmd`，源码版从仓库根目录运行 `python -m host.edge_speech.desktop`。
 4. 填写板卡地址和用户名。IPv6 链路本地地址需附带 `%网卡编号`。输入密码或留空使用 SSH 代理，点「预加载模型」。出现「已连接 FZ3B」后即可录音或打开 WAV。客户端不会把密码写入设置。
 
 **一键直连**适用于已在 SSH 代理中加载密钥的电脑。配置好主机指纹后，可在 PowerShell 中试用，替换示例地址和用户名。
@@ -17,7 +21,7 @@ Windows 客户端支持麦克风录音和 PCM WAV 文件。默认使用「SenseV
 $env:FZ3B_ADDRESS = '192.0.2.10'
 $env:FZ3B_USER = 'root'
 $env:FZ3B_AUTOCONNECT = '1'
-python -m host.edge_speech.desktop
+& "$env:LOCALAPPDATA\Programs\FZ3B-Transcribe-R7-Public\FZ3B-Transcribe.cmd"
 ```
 
 以上变量只对当前终端及其子进程生效。若要从桌面快捷方式直连，请将同名变量配置为 Windows 用户环境变量，并重新登录。自动连接遇到暂时的网络故障会每 5 秒重试，最多等待约 3 分钟。指纹不符或认证失败时会停止重试。可用 `python -m host.edge_speech.desktop --manual` 或开始菜单的「FZ3B Transcribe R7 (Public Manual)」跳过自动连接。
@@ -47,8 +51,8 @@ python -m tools.package_desktop dist/FZ3B-Transcribe-Windows-R7 --qt build/qt --
 ISCC.exe tools/r7_setup.iss
 ```
 
-`dist` 下会生成便携目录、ZIP 和 `FZ3B-Transcribe-Windows-R7-Setup.exe`。安装包按当前用户安装，默认不签名。请从干净的构建目录打包，避免将个人连接资料、录音及签名材料放入分发目录。分发前请核对[第三方依赖及许可](../THIRD_PARTY.md)。
+`dist` 下会生成便携目录、ZIP 和 `FZ3B-Transcribe-Windows-R7-Public-Setup.exe`。本地构建默认不签名。请从干净的构建目录打包，避免将个人连接资料、录音及签名材料放入分发目录。分发前请核对[第三方依赖及许可](https://github.com/Geruyang/fz3b-edge-speech-recognition/blob/V2.1/THIRD_PARTY.md)。
 
 ## 可选的本地整理
 
-按[校验表](../docs/qwen-manifest.json)获取 GGUF、`llama-b11865-bin-win-cpu-x64.zip` 和模型许可文件 `Qwen-LICENSE.txt`，放入 `downloads` 后运行 `python -m tools.package_qwen downloads qwen`。制作便携版时可给 `tools.package_desktop` 增加 `--qwen qwen`。原稿与整理稿分别保存，可取消自动整理或手动发起。
+公开版安装包未附带 Qwen。按[校验表](https://github.com/Geruyang/fz3b-edge-speech-recognition/blob/V2.1/docs/qwen-manifest.json)获取 GGUF、`llama-b11865-bin-win-cpu-x64.zip` 和模型许可文件 `Qwen-LICENSE.txt`，放入 `downloads` 后在仓库根目录运行 `python -m tools.package_qwen downloads qwen`。把生成的 `qwen` 文件夹复制到 `launch.pyw` 旁，重启客户端。制作便携版时也可给 `tools.package_desktop` 增加 `--qwen qwen`。原稿与整理稿分别保存。
